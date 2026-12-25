@@ -1,0 +1,83 @@
+[
+  {
+    "id": "shakespeare",
+    "label": "Shakespeare",
+    "tagline": "Plays, soliloquies, and sonnets",
+    "weightsUrl": "/weights/shakespeare.bin",
+    "samplePrompts": [
+      "To be, or not",
+      "ROMEO:\n",
+      "All the world",
+      "Shall I compare"
+    ],
+    "config": {
+      "vocabSize": 61,
+      "blockSize": 48,
+      "nLayer": 2,
+      "nHead": 4,
+      "nEmbd": 48,
+      "eps": 0.00001,
+      "seed": 1337
+    },
+    "paramCount": 61488,
+    "trainedSteps": 650,
+    "trainLoss": 2.2011,
+    "valLoss": 2.1529,
+    "tokenizerMode": "char",
+    "vocabSize": 61
+  },
+  {
+    "id": "proverbs",
+    "label": "Proverbs",
+    "tagline": "Short aphorisms and maxims",
+    "weightsUrl": "/weights/proverbs.bin",
+    "samplePrompts": [
+      "A quiet mind",
+      "Patience ",
+      "Clear ",
+      "Every "
+    ],
+    "config": {
+      "vocabSize": 48,
+      "blockSize": 48,
+      "nLayer": 2,
+      "nHead": 4,
+      "nEmbd": 48,
+      "eps": 0.00001,
+      "seed": 2026
+    },
+    "paramCount": 60864,
+    "trainedSteps": 550,
+    "trainLoss": 1.8534,
+    "valLoss": 2.2449,
+    "tokenizerMode": "char",
+    "vocabSize": 48
+  },
+  {
+    "id": "typescript",
+    "label": "TypeScript",
+    "tagline": "Functions, types, and algorithms",
+    "weightsUrl": "/weights/typescript.bin",
+    "samplePrompts": [
+      "export function ",
+      "export class ",
+      "const ",
+      "function clamp"
+    ],
+    "config": {
+      "vocabSize": 72,
+      "blockSize": 48,
+      "nLayer": 2,
+      "nHead": 4,
+      "nEmbd": 48,
+      "eps": 0.00001,
+      "seed": 777
+    },
+    "paramCount": 62016,
+    "trainedSteps": 600,
+    "trainLoss": 0.924,
+    "valLoss": 1.9613,
+    "tokenizerMode": "char",
+    "vocabSize": 72
+  }
+]
