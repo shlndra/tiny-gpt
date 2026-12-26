@@ -1,15 +1,6 @@
 "use client";
 
 import React from "react";
-import {
-  ArrowRight,
-  Cpu,
-  Pause,
-  Play,
-  RotateCcw,
-  Square,
-  Zap,
-} from "lucide-react";
 import { BUILT_IN_CORPORA, MODEL_SIZE_PRESETS } from "@/gpt/corpora";
 import type { TokenizerMode, TrainHyperparams, TrainPoint } from "@/gpt/types";
 import { LossChart } from "./LossChart";
@@ -76,148 +67,118 @@ export function TrainView({
 }: TrainViewProps) {
   const latest = points.at(-1) ?? null;
   const latestVal = [...points].reverse().find((p) => p.valLoss !== null)?.valLoss ?? null;
+  const lastNonZeroSpeed = [...points].reverse().find((p) => p.tokensPerSec > 0)?.tokensPerSec ?? null;
+  const lastGradNorm = [...points].reverse().find((p) => p.gradNorm > 0)?.gradNorm ?? null;
   const progressPct = latest ? Math.min(100, (latest.step / Math.max(1, hyper.steps)) * 100) : 0;
   const isBusy = status === "running" || status === "paused";
   const uniqueCharCount = new Set(corpus).size;
 
   return (
-    <div className="space-y-5">
-      {/* KPI Metrics Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="space-y-4">
+      {/* Hairline KPI ledger */}
+      <div className="grid grid-cols-2 border border-[#e2e0da] bg-white sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[#efede8]">
         {[
+          { label: "step", value: latest ? `${latest.step}/${hyper.steps}` : `0/${hyper.steps}`, cls: "text-[#171717]" },
+          { label: "train_loss", value: latest ? latest.trainLoss.toFixed(3) : "—", cls: "text-[#1e4e8c]" },
+          { label: "val_loss", value: latestVal !== null ? latestVal.toFixed(3) : "—", cls: "text-[#b84a27]" },
           {
-            label: "Step",
-            value: latest ? `${latest.step} / ${hyper.steps}` : `0 / ${hyper.steps}`,
-            accent: "text-[#f2efe9]",
-          },
-          {
-            label: "Train Loss",
-            value: latest ? latest.trainLoss.toFixed(3) : "—",
-            accent: "text-[#5c8ef5]",
-          },
-          {
-            label: "Val Loss",
-            value: latestVal !== null ? latestVal.toFixed(3) : "—",
-            accent: "text-[#3fd1a0]",
-          },
-          {
-            label: "Perplexity",
+            label: "perplexity",
             value: latestVal !== null ? Math.exp(latestVal).toFixed(1) : latest ? Math.exp(latest.trainLoss).toFixed(1) : "—",
-            accent: "text-[#f09a4e]",
+            cls: "text-[#171717]",
           },
+          { label: "grad_norm", value: lastGradNorm !== null ? lastGradNorm.toFixed(2) : "—", cls: "text-[#52524e]" },
           {
-            label: "Grad Norm",
-            value: latest ? latest.gradNorm.toFixed(2) : "—",
-            accent: "text-[#c7cdd9]",
-          },
-          {
-            label: "Throughput",
-            value: latest ? `${Math.round(latest.tokensPerSec).toLocaleString()} tok/s` : "—",
-            accent: "text-[#c7cdd9]",
+            label: "throughput",
+            value: lastNonZeroSpeed !== null ? `${Math.round(lastNonZeroSpeed).toLocaleString()} tok/s` : "—",
+            cls: "text-[#52524e]",
           },
         ].map((item) => (
-          <div
-            key={item.label}
-            className="rounded-xl border border-white/[0.08] bg-[#10131b] px-4 py-3"
-          >
-            <div className="text-[11px] uppercase tracking-wider text-[#7b8396]">{item.label}</div>
-            <div className={`mt-1 font-mono text-lg font-semibold ${item.accent}`}>{item.value}</div>
+          <div key={item.label} className="px-3.5 py-2.5">
+            <div className="font-mono text-[10px] uppercase tracking-[0.05em] text-[#78776f]">
+              {item.label}
+            </div>
+            <div className={`mt-0.5 font-mono text-[15px] font-semibold tabular-nums ${item.cls}`}>
+              {item.value}
+            </div>
           </div>
         ))}
       </div>
 
-      {/* Chart + Config Grid */}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(310px,1fr)]">
-        {/* Left: Live Loss Curve & Sample Evolution */}
-        <div className="space-y-5">
-          <div className="rounded-2xl border border-white/[0.08] bg-[#10131b] p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-xs font-medium uppercase tracking-wider text-[#939bae]">
-                  Live Cross-Entropy Loss
+        {/* Left: Loss Chart + Corpus */}
+        <div className="space-y-4">
+          <section className="border border-[#e2e0da] bg-white p-4">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-4">
+                <h2 className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52524e]">
+                  Cross-Entropy Loss Curve
                 </h2>
-                <div className="mt-1 flex items-center gap-4 text-[11px] font-mono">
-                  <span className="inline-flex items-center gap-1.5 text-[#5c8ef5]">
-                    <span className="h-2 w-2 rounded-full bg-[#5c8ef5]" /> Train
+                <div className="flex items-center gap-3 font-mono text-[10.5px]">
+                  <span className="inline-flex items-center gap-1.5 text-[#1e4e8c]">
+                    <span className="inline-block h-[2px] w-3 bg-[#1e4e8c]" /> train
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-[#3fd1a0]">
-                    <span className="h-2 w-2 rounded-full bg-[#3fd1a0]" /> Validation
+                  <span className="inline-flex items-center gap-1.5 text-[#b84a27]">
+                    <span className="inline-block h-[2px] w-3 bg-[#b84a27]" /> val
                   </span>
                   {corpusStats && (
-                    <span className="text-[#7b8396]">
-                      {corpusStats.paramCount.toLocaleString()} params · {corpusStats.vocabSize} vocab
+                    <span className="text-[#78776f] tabular-nums">
+                      {corpusStats.paramCount.toLocaleString()} params · V={corpusStats.vocabSize}
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                {status === "running" && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#3fd1a0]/35 bg-[#3fd1a0]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#3fd1a0]">
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#3fd1a0]" />
-                    Training in Web Worker
-                  </span>
-                )}
-                {status === "paused" && (
-                  <span className="rounded-full border border-[#f09a4e]/35 bg-[#f09a4e]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#f09a4e]">
-                    Paused
-                  </span>
-                )}
+              <div className="font-mono text-[10.5px]">
+                {status === "running" && <span className="text-[#b84a27]">running in worker</span>}
+                {status === "paused" && <span className="text-[#52524e]">paused</span>}
                 {status === "done" && (
                   <button
                     type="button"
                     onClick={onGoGenerate}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#3fd1a0]/40 bg-[#3fd1a0]/15 px-3 py-1 text-[11px] font-semibold text-[#3fd1a0] transition hover:bg-[#3fd1a0]/25"
+                    className="underline decoration-[#1f6e56] underline-offset-4 text-[#1f6e56] hover:text-[#171717]"
                   >
-                    Use Trained Model <ArrowRight className="h-3 w-3" />
+                    open weights in inference →
                   </button>
                 )}
               </div>
             </div>
 
             {isBusy && (
-              <div className="mb-3 h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
+              <div className="mb-2 h-[2px] w-full bg-[#efede8]">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#5c8ef5] to-[#f09a4e] transition-all duration-150"
+                  className="h-full bg-[#b84a27] transition-all duration-150"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
             )}
 
-            <LossChart
-              points={points}
-              baselineLoss={baselineLoss}
-              totalSteps={hyper.steps}
-            />
+            <LossChart points={points} baselineLoss={baselineLoss} totalSteps={hyper.steps} />
 
             {errorMessage && (
-              <div className="mt-3 rounded-lg border border-[#f26c7d]/35 bg-[#f26c7d]/10 px-3 py-2 text-xs text-[#f69aa6]">
-                {errorMessage}
-              </div>
+              <p className="mt-2 font-mono text-[11px] text-[#b84a27]">error: {errorMessage}</p>
             )}
-          </div>
+          </section>
 
-          {/* Training Corpus Editor */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#10131b] p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <section className="border border-[#e2e0da] bg-white p-4">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-xs font-medium uppercase tracking-wider text-[#939bae]">
+                <h2 className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52524e]">
                   Training Corpus
                 </h2>
-                <p className="mt-0.5 font-mono text-[11px] text-[#666e82]">
-                  {corpus.length.toLocaleString()} chars · {uniqueCharCount} unique chars · 90/10 train/val split
+                <p className="font-mono text-[10.5px] text-[#78776f] tabular-nums">
+                  {corpus.length.toLocaleString()} chars · {uniqueCharCount} unique · 90/10 split
                 </p>
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-1">
                 {Object.values(BUILT_IN_CORPORA).map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     disabled={isBusy}
                     onClick={() => onCorpusChange(c.text)}
-                    className="rounded-md border border-white/[0.08] bg-[#151924] px-2.5 py-1 text-[11px] text-[#c7cdd9] transition hover:border-[#5c8ef5]/40 hover:text-[#f2efe9] disabled:opacity-40"
+                    className="border border-[#e2e0da] bg-[#f9f8f6] px-2 py-0.5 font-mono text-[10.5px] text-[#52524e] hover:border-[#b5b1a6] hover:text-[#171717] disabled:opacity-40"
                   >
-                    Load {c.label}
+                    {c.label}
                   </button>
                 ))}
               </div>
@@ -227,25 +188,21 @@ export function TrainView({
               value={corpus}
               disabled={isBusy}
               onChange={(e) => onCorpusChange(e.target.value)}
-              rows={7}
-              placeholder="Paste any text here — poems, notes, lyrics, code — and train your own mini GPT from scratch…"
-              className="w-full rounded-xl border border-white/[0.08] bg-[#090b10] px-4 py-3 font-mono text-xs leading-relaxed text-[#d9dce5] placeholder:text-[#565e70] focus:border-[#5c8ef5]/60 focus:outline-none disabled:opacity-60"
+              rows={8}
+              placeholder="Paste raw training text..."
+              className="w-full border border-[#d8d5ce] bg-[#fdfcfb] px-3 py-2.5 font-mono text-[11.5px] leading-relaxed text-[#171717] focus:border-[#171717] focus:outline-none disabled:opacity-60"
             />
-          </div>
+          </section>
         </div>
 
-        {/* Right: Architecture + Hyperparameters + Actions + Live Snapshots */}
-        <div className="space-y-5">
-          <div className="rounded-2xl border border-white/[0.08] bg-[#10131b] p-5 space-y-5">
-            <div className="flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-[#5c8ef5]" />
-              <h2 className="text-xs font-medium uppercase tracking-wider text-[#939bae]">
-                Architecture & Hyperparameters
-              </h2>
-            </div>
+        {/* Right: Config + Sample Evolution */}
+        <div className="space-y-4">
+          <section className="border border-[#e2e0da] bg-white p-4 space-y-4">
+            <h2 className="border-b border-[#efede8] pb-2 font-mono text-[11px] uppercase tracking-[0.06em] text-[#52524e]">
+              Config · AdamW + Cosine LR
+            </h2>
 
-            {/* Model size cards */}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1.5">
               {MODEL_SIZE_PRESETS.map((preset) => {
                 const active = sizePresetId === preset.id;
                 return (
@@ -262,53 +219,56 @@ export function TrainView({
                         blockSize: preset.blockSize,
                       });
                     }}
-                    className={`rounded-xl border px-2.5 py-2.5 text-left transition disabled:opacity-45 ${
+                    className={`border px-2 py-2 text-left transition disabled:opacity-45 ${
                       active
-                        ? "border-[#f09a4e]/55 bg-[#f09a4e]/10 text-[#f2efe9]"
-                        : "border-white/[0.08] bg-[#151924] text-[#939bae] hover:text-[#f2efe9]"
+                        ? "border-[#171717] bg-[#171717] text-white"
+                        : "border-[#e2e0da] bg-[#f9f8f6] text-[#171717] hover:border-[#b5b1a6]"
                     }`}
                   >
-                    <div className="text-xs font-semibold">{preset.label}</div>
-                    <div className="mt-0.5 font-mono text-[10px] text-[#7b8396]">
-                      {preset.nLayer}L · {preset.nHead}H · {preset.nEmbd}D
+                    <div className="text-[12px] font-medium">{preset.label}</div>
+                    <div
+                      className={`font-mono text-[9.5px] tabular-nums ${
+                        active ? "text-[#d4d4d0]" : "text-[#78776f]"
+                      }`}
+                    >
+                      {preset.nLayer}L·{preset.nHead}H·{preset.nEmbd}d
                     </div>
                   </button>
                 );
               })}
             </div>
 
-            {/* Tokenizer mode */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[#939bae]">Tokenizer</span>
-                <div className="flex rounded-lg border border-white/[0.08] bg-[#090b10] p-0.5 text-[11px]">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between font-mono text-[11px]">
+                <span className="text-[#52524e]">tokenizer</span>
+                <div className="flex border border-[#d8d5ce] text-[10.5px]">
                   <button
                     type="button"
                     disabled={isBusy}
                     onClick={() => onTokenizerModeChange("char")}
-                    className={`rounded-md px-2.5 py-1 transition ${
-                      tokenizerMode === "char" ? "bg-[#1b202e] text-[#f2efe9]" : "text-[#7b8396]"
+                    className={`px-2 py-0.5 ${
+                      tokenizerMode === "char" ? "bg-[#171717] text-white" : "text-[#52524e]"
                     }`}
                   >
-                    Char
+                    char
                   </button>
                   <button
                     type="button"
                     disabled={isBusy}
                     onClick={() => onTokenizerModeChange("bpe")}
-                    className={`rounded-md px-2.5 py-1 transition ${
-                      tokenizerMode === "bpe" ? "bg-[#1b202e] text-[#f2efe9]" : "text-[#7b8396]"
+                    className={`px-2 py-0.5 ${
+                      tokenizerMode === "bpe" ? "bg-[#171717] text-white" : "text-[#52524e]"
                     }`}
                   >
-                    Mini-BPE
+                    bpe
                   </button>
                 </div>
               </div>
               {tokenizerMode === "bpe" && (
-                <div className="space-y-1.5 pt-1">
-                  <div className="flex justify-between text-[11px]">
-                    <span className="text-[#7b8396]">Target BPE Vocab</span>
-                    <span className="font-mono text-[#f2efe9]">{bpeVocabSize}</span>
+                <div className="space-y-1 pt-1">
+                  <div className="flex justify-between font-mono text-[10.5px] tabular-nums">
+                    <span className="text-[#78776f]">target_vocab</span>
+                    <span className="text-[#171717]">{bpeVocabSize}</span>
                   </div>
                   <input
                     type="range"
@@ -324,12 +284,11 @@ export function TrainView({
               )}
             </div>
 
-            {/* Sliders */}
-            <div className="space-y-3.5 text-xs">
-              <div className="space-y-1.5">
-                <div className="flex justify-between">
-                  <span className="text-[#939bae]">Training Steps</span>
-                  <span className="font-mono text-[#f2efe9]">{hyper.steps}</span>
+            <div className="space-y-3 font-mono text-[11px]">
+              <div className="space-y-1">
+                <div className="flex justify-between tabular-nums">
+                  <span className="text-[#52524e]">max_steps</span>
+                  <span className="text-[#171717]">{hyper.steps}</span>
                 </div>
                 <input
                   type="range"
@@ -343,10 +302,10 @@ export function TrainView({
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <div className="flex justify-between">
-                  <span className="text-[#939bae]">Learning Rate (AdamW)</span>
-                  <span className="font-mono text-[#f2efe9]">{hyper.learningRate.toExponential(1)}</span>
+              <div className="space-y-1">
+                <div className="flex justify-between tabular-nums">
+                  <span className="text-[#52524e]">learning_rate</span>
+                  <span className="text-[#171717]">{hyper.learningRate.toExponential(1)}</span>
                 </div>
                 <input
                   type="range"
@@ -362,16 +321,16 @@ export function TrainView({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[#7b8396]">Batch Size</span>
+                  <span className="block text-[10.5px] text-[#78776f]">batch_size</span>
                   <select
                     disabled={isBusy}
                     value={hyper.batchSize}
                     onChange={(e) =>
                       onHyperChange({ ...hyper, batchSize: Number(e.target.value) })
                     }
-                    className="w-full rounded-lg border border-white/[0.1] bg-[#090b10] px-2.5 py-1.5 font-mono text-xs text-[#f2efe9] focus:outline-none"
+                    className="w-full border border-[#d8d5ce] bg-[#fdfcfb] px-2 py-1 text-[11.5px] text-[#171717] focus:outline-none"
                   >
                     <option value={2}>2</option>
                     <option value={4}>4</option>
@@ -380,14 +339,14 @@ export function TrainView({
                 </label>
 
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[#7b8396]">Context Length</span>
+                  <span className="block text-[10.5px] text-[#78776f]">block_size</span>
                   <select
                     disabled={isBusy}
                     value={customArch.blockSize}
                     onChange={(e) =>
                       onCustomArchChange({ ...customArch, blockSize: Number(e.target.value) })
                     }
-                    className="w-full rounded-lg border border-white/[0.1] bg-[#090b10] px-2.5 py-1.5 font-mono text-xs text-[#f2efe9] focus:outline-none"
+                    className="w-full border border-[#d8d5ce] bg-[#fdfcfb] px-2 py-1 text-[11.5px] text-[#171717] focus:outline-none"
                   >
                     <option value={32}>32</option>
                     <option value={48}>48</option>
@@ -397,27 +356,24 @@ export function TrainView({
               </div>
             </div>
 
-            {/* Buttons */}
-            <div className="space-y-2 pt-1">
+            <div className="space-y-2 border-t border-[#efede8] pt-3">
               {!isBusy ? (
                 <>
                   <button
                     type="button"
                     onClick={onStartFresh}
                     disabled={corpus.trim().length < 24}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#f09a4e] px-4 py-2.5 text-sm font-semibold text-[#090b10] transition hover:bg-[#f5ad6e] disabled:opacity-40"
+                    className="w-full border border-[#171717] bg-[#171717] px-3 py-2 text-[12.5px] font-medium text-white transition hover:bg-[#333333] disabled:opacity-40"
                   >
-                    <Zap className="h-4 w-4 fill-current" />
-                    Train Fresh Model
+                    Train from Scratch
                   </button>
                   <button
                     type="button"
                     onClick={onFineTuneCurrent}
                     disabled={!canFineTune || corpus.trim().length < 24}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-[#151924] px-4 py-2 text-xs font-medium text-[#e5e2dc] transition hover:border-[#3fd1a0]/45 hover:bg-[#1b202e] disabled:opacity-40"
+                    className="w-full border border-[#cfcbc2] bg-white px-3 py-1.5 font-mono text-[11.5px] text-[#171717] transition hover:bg-[#f3f2ee] disabled:opacity-40"
                   >
-                    <RotateCcw className="h-3.5 w-3.5 text-[#3fd1a0]" />
-                    Continue Fine-Tuning Active Weights
+                    continue fine-tuning weights
                   </button>
                 </>
               ) : (
@@ -425,59 +381,46 @@ export function TrainView({
                   <button
                     type="button"
                     onClick={onPauseResume}
-                    className="flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.14] bg-[#151924] px-3 py-2.5 text-sm font-medium text-[#f2efe9] hover:bg-[#1b202e]"
+                    className="border border-[#cfcbc2] bg-white px-3 py-2 font-mono text-[12px] text-[#171717] hover:bg-[#f3f2ee]"
                   >
-                    {status === "paused" ? (
-                      <>
-                        <Play className="h-3.5 w-3.5 fill-current text-[#3fd1a0]" /> Resume
-                      </>
-                    ) : (
-                      <>
-                        <Pause className="h-3.5 w-3.5 text-[#f09a4e]" /> Pause
-                      </>
-                    )}
+                    {status === "paused" ? "resume" : "pause"}
                   </button>
                   <button
                     type="button"
                     onClick={onStop}
-                    className="flex items-center justify-center gap-1.5 rounded-xl bg-[#f26c7d]/20 border border-[#f26c7d]/35 px-3 py-2.5 text-sm font-medium text-[#f69aa6] hover:bg-[#f26c7d]/30"
+                    className="border border-[#b84a27] bg-[#b84a27] px-3 py-2 font-mono text-[12px] text-white hover:bg-[#9c3e20]"
                   >
-                    <Square className="h-3.5 w-3.5 fill-current" /> Stop
+                    stop &amp; save
                   </button>
                 </div>
               )}
             </div>
-          </div>
+          </section>
 
-          {/* Live Sample Evolution */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#10131b] p-5">
-            <h2 className="mb-3 text-xs font-medium uppercase tracking-wider text-[#939bae]">
-              Sample Evolution
+          <section className="border border-[#e2e0da] bg-white p-4">
+            <h2 className="mb-2.5 border-b border-[#efede8] pb-2 font-mono text-[11px] uppercase tracking-[0.06em] text-[#52524e]">
+              Checkpoint Samples
             </h2>
             {snapshots.length === 0 ? (
-              <p className="text-xs text-[#666e82] leading-relaxed">
-                Snapshots appear every {hyper.sampleInterval} steps as the weights evolve from random noise into text matching your corpus.
+              <p className="font-mono text-[11px] text-[#78776f]">
+                Emitted every {hyper.sampleInterval} optimizer steps (T=0.75).
               </p>
             ) : (
-              <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+              <div className="max-h-[260px] space-y-2 overflow-y-auto pr-1">
                 {snapshots.map((snap) => (
-                  <div
-                    key={snap.step}
-                    className="rounded-xl border border-white/[0.06] bg-[#090b10] p-3"
-                  >
-                    <div className="mb-1 flex items-center justify-between font-mono text-[10px] text-[#7b8396]">
-                      <span>step {snap.step}</span>
-                      <span className="text-[#f09a4e]">temp 0.75</span>
+                  <div key={snap.step} className="border border-[#efede8] bg-[#fdfcfb] p-2.5">
+                    <div className="mb-1 font-mono text-[10px] text-[#78776f] tabular-nums">
+                      step {snap.step}
                     </div>
-                    <p className="font-mono text-[11.5px] leading-relaxed text-[#d9dce5] whitespace-pre-wrap break-words">
-                      <span className="text-[#7896d6]">{previewPrompt}</span>
+                    <p className="whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-[#171717]">
+                      <span className="text-[#1e4e8c]">{previewPrompt}</span>
                       {snap.text}
                     </p>
                   </div>
                 ))}
               </div>
             )}
-          </div>
+          </section>
         </div>
       </div>
     </div>

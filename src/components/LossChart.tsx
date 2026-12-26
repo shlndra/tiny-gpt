@@ -13,8 +13,8 @@ export function LossChart({ points, baselineLoss, totalSteps }: LossChartProps) 
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
   const width = 760;
-  const height = 270;
-  const pad = { top: 20, right: 20, bottom: 34, left: 48 };
+  const height = 278;
+  const pad = { top: 20, right: 20, bottom: 42, left: 56 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -79,12 +79,23 @@ export function LossChart({ points, baselineLoss, totalSteps }: LossChartProps) 
     <div className="relative w-full select-none">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-auto overflow-visible"
+        className="w-full h-auto"
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setHoverIdx(null)}
         role="img"
         aria-label="Training and validation cross-entropy loss curve"
       >
+        {/* Plot frame (scientific axes box) */}
+        <rect
+          x={pad.left}
+          y={pad.top}
+          width={plotW}
+          height={plotH}
+          fill="#fdfcfb"
+          stroke="#d8d5ce"
+          strokeWidth="1"
+        />
+
         {/* Horizontal grid */}
         {yTicks.map((tick) => {
           const y = toY(tick);
@@ -95,15 +106,16 @@ export function LossChart({ points, baselineLoss, totalSteps }: LossChartProps) 
                 x2={width - pad.right}
                 y1={y}
                 y2={y}
-                stroke="rgba(255,255,255,0.06)"
+                stroke="#eceae4"
                 strokeWidth="1"
               />
+              <line x1={pad.left - 4} x2={pad.left} y1={y} y2={y} stroke="#b5b1a6" strokeWidth="1" />
               <text
-                x={pad.left - 10}
-                y={y + 4}
+                x={pad.left - 8}
+                y={y + 3.5}
                 textAnchor="end"
-                fill="#7b8396"
-                fontSize="11"
+                fill="#52524e"
+                fontSize="10.5"
                 fontFamily="var(--font-mono)"
               >
                 {tick.toFixed(1)}
@@ -116,19 +128,59 @@ export function LossChart({ points, baselineLoss, totalSteps }: LossChartProps) 
         {xTicks.map((tick, idx) => {
           const x = toX(tick);
           return (
-            <text
-              key={`${tick}-${idx}`}
-              x={x}
-              y={height - 10}
-              textAnchor={idx === 0 ? "start" : idx === xTicks.length - 1 ? "end" : "middle"}
-              fill="#7b8396"
-              fontSize="11"
-              fontFamily="var(--font-mono)"
-            >
-              {tick}
-            </text>
+            <g key={`${tick}-${idx}`}>
+              <line
+                x1={x}
+                x2={x}
+                y1={pad.top}
+                y2={pad.top + plotH}
+                stroke="#f2f0eb"
+                strokeWidth="1"
+              />
+              <line
+                x1={x}
+                x2={x}
+                y1={pad.top + plotH}
+                y2={pad.top + plotH + 4}
+                stroke="#b5b1a6"
+                strokeWidth="1"
+              />
+              <text
+                x={x}
+                y={pad.top + plotH + 17}
+                textAnchor={idx === 0 ? "start" : idx === xTicks.length - 1 ? "end" : "middle"}
+                fill="#52524e"
+                fontSize="10.5"
+                fontFamily="var(--font-mono)"
+              >
+                {tick}
+              </text>
+            </g>
           );
         })}
+
+        {/* Axis labels */}
+        <text
+          x={pad.left + plotW / 2}
+          y={height - 6}
+          textAnchor="middle"
+          fill="#52524e"
+          fontSize="10.5"
+          fontFamily="var(--font-sans)"
+        >
+          Optimizer step
+        </text>
+        <text
+          x={14}
+          y={pad.top + plotH / 2}
+          textAnchor="middle"
+          fill="#52524e"
+          fontSize="10.5"
+          fontFamily="var(--font-sans)"
+          transform={`rotate(-90 14 ${pad.top + plotH / 2})`}
+        >
+          Loss (nats/token)
+        </text>
 
         {/* Uniform random baseline ln(V) */}
         {baselineLoss !== null && baselineLoss >= minY && baselineLoss <= maxY && (
@@ -138,20 +190,19 @@ export function LossChart({ points, baselineLoss, totalSteps }: LossChartProps) 
               x2={width - pad.right}
               y1={toY(baselineLoss)}
               y2={toY(baselineLoss)}
-              stroke="rgba(242,108,125,0.45)"
-              strokeWidth="1.2"
-              strokeDasharray="5 5"
+              stroke="#78776f"
+              strokeWidth="1"
+              strokeDasharray="4 4"
             />
             <text
-              x={width - pad.right}
-              y={toY(baselineLoss) - 6}
+              x={width - pad.right - 4}
+              y={toY(baselineLoss) - 5}
               textAnchor="end"
-              fill="#f26c7d"
-              fontSize="10.5"
+              fill="#52524e"
+              fontSize="10"
               fontFamily="var(--font-mono)"
-              opacity={0.85}
             >
-              random guess ln(V) = {baselineLoss.toFixed(2)}
+              uniform baseline ln(V) = {baselineLoss.toFixed(2)}
             </text>
           </g>
         )}
@@ -161,20 +212,20 @@ export function LossChart({ points, baselineLoss, totalSteps }: LossChartProps) 
           <path
             d={trainPath}
             fill="none"
-            stroke="#5c8ef5"
-            strokeWidth="2.1"
+            stroke="#1e4e8c"
+            strokeWidth="1.65"
             strokeLinejoin="round"
             strokeLinecap="round"
           />
         )}
 
-        {/* Val loss curve */}
+        {/* Validation loss curve */}
         {valPath && (
           <path
             d={valPath}
             fill="none"
-            stroke="#3fd1a0"
-            strokeWidth="2.2"
+            stroke="#b84a27"
+            strokeWidth="1.75"
             strokeLinejoin="round"
             strokeLinecap="round"
           />
@@ -185,28 +236,26 @@ export function LossChart({ points, baselineLoss, totalSteps }: LossChartProps) 
             key={`val-${p.step}`}
             cx={toX(p.step)}
             cy={toY(p.valLoss as number)}
-            r="3"
-            fill="#090b10"
-            stroke="#3fd1a0"
-            strokeWidth="1.8"
+            r="2.6"
+            fill="#ffffff"
+            stroke="#b84a27"
+            strokeWidth="1.4"
           />
         ))}
 
-        {/* Empty state */}
         {points.length === 0 && (
           <text
             x={pad.left + plotW / 2}
             y={pad.top + plotH / 2}
             textAnchor="middle"
-            fill="#6d758a"
-            fontSize="13"
-            fontFamily="var(--font-sans)"
+            fill="#78776f"
+            fontSize="12"
+            fontFamily="var(--font-mono)"
           >
-            Start training to plot live cross-entropy loss curves
+            no training run recorded yet
           </text>
         )}
 
-        {/* Hover crosshair */}
         {activePoint && (
           <g>
             <line
@@ -214,44 +263,28 @@ export function LossChart({ points, baselineLoss, totalSteps }: LossChartProps) 
               x2={toX(activePoint.step)}
               y1={pad.top}
               y2={pad.top + plotH}
-              stroke="rgba(255,255,255,0.22)"
+              stroke="#9c9990"
               strokeWidth="1"
-              strokeDasharray="3 3"
+              strokeDasharray="2 2"
             />
-            <circle
-              cx={toX(activePoint.step)}
-              cy={toY(activePoint.trainLoss)}
-              r="4.2"
-              fill="#5c8ef5"
-              stroke="#090b10"
-              strokeWidth="1.5"
-            />
+            <circle cx={toX(activePoint.step)} cy={toY(activePoint.trainLoss)} r="3.4" fill="#1e4e8c" />
             {activePoint.valLoss !== null && (
-              <circle
-                cx={toX(activePoint.step)}
-                cy={toY(activePoint.valLoss)}
-                r="4.2"
-                fill="#3fd1a0"
-                stroke="#090b10"
-                strokeWidth="1.5"
-              />
+              <circle cx={toX(activePoint.step)} cy={toY(activePoint.valLoss)} r="3.4" fill="#b84a27" />
             )}
           </g>
         )}
       </svg>
 
       {activePoint && (
-        <div
-          className="pointer-events-none absolute top-2 right-3 rounded-lg border border-white/15 bg-[#0d1018]/95 px-3 py-2 font-mono text-[11px] shadow-xl backdrop-blur-sm"
-        >
-          <div className="text-[#939bae]">step {activePoint.step}</div>
-          <div className="mt-1 flex items-center gap-3">
-            <span className="text-[#5c8ef5]">train {activePoint.trainLoss.toFixed(3)}</span>
+        <div className="pointer-events-none absolute top-3 right-6 border border-[#d8d5ce] bg-white px-2.5 py-1.5 font-mono text-[10.5px] text-[#171717] tabular-nums">
+          <div className="text-[#78776f]">step {activePoint.step}</div>
+          <div className="mt-0.5 flex items-center gap-3">
+            <span className="text-[#1e4e8c]">train {activePoint.trainLoss.toFixed(3)}</span>
             {activePoint.valLoss !== null && (
-              <span className="text-[#3fd1a0]">val {activePoint.valLoss.toFixed(3)}</span>
+              <span className="text-[#b84a27]">val {activePoint.valLoss.toFixed(3)}</span>
             )}
           </div>
-          <div className="mt-0.5 text-[#7b8396]">
+          <div className="text-[#52524e]">
             ppl {Math.exp(activePoint.valLoss ?? activePoint.trainLoss).toFixed(1)} · lr{" "}
             {activePoint.lr.toExponential(1)}
           </div>

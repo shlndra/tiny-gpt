@@ -1,23 +1,23 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
+const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
-  variable: "--font-space-grotesk",
-  weight: ["400", "500", "600", "700"],
+  variable: "--font-ibm-plex-sans",
+  weight: ["400", "500", "600"],
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const ibmPlexMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
+  variable: "--font-ibm-plex-mono",
   weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
-  title: "tiny-gpt — Decoder-Only Transformer Built from Scratch",
+  title: "tiny-gpt — Pre-LN Transformer Workbench",
   description:
-    "Interactive mini GPT Transformer implemented in pure TypeScript with pre-trained weights, live browser training, causal self-attention heatmaps, next-token probabilities, and embedding similarity.",
+    "Client-side decoder-only GPT implementation in TypeScript with analytical backpropagation, AdamW optimization, causal attention inspection, and binary checkpoints.",
 };
 
 export default function RootLayout({
@@ -26,8 +26,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${spaceGrotesk.variable} ${jetbrainsMono.variable}`}>
-      <body className="min-h-screen antialiased selection:bg-[#f09a4e]/30 selection:text-[#f2efe9]">
+    <html lang="en" className={`${ibmPlexSans.variable} ${ibmPlexMono.variable}`}>
+      <body className="min-h-screen antialiased selection:bg-[#b84a27]/15 selection:text-[#171717]">
         {children}
       </body>
     </html>

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Layers, Network, Search } from "lucide-react";
 import type { TinyGPT } from "@/gpt/model";
 import { formatTokenDisplay } from "@/gpt/rng";
 import type { Tokenizer } from "@/gpt/tokenizer";
@@ -71,77 +70,60 @@ export function InspectView({
     const { total } = breakdown;
     return [
       {
-        label: "Token Embedding (wte)",
+        label: "wte (token embedding)",
         shape: `[${model.config.vocabSize}, ${model.config.nEmbd}]`,
         params: breakdown.tokenEmbedding,
-        color: "#5c8ef5",
       },
       {
-        label: "Position Embedding (wpe)",
+        label: "wpe (position embedding)",
         shape: `[${model.config.blockSize}, ${model.config.nEmbd}]`,
         params: breakdown.positionEmbedding,
-        color: "#7ca6f8",
       },
       {
-        label: `Causal Self-Attention ×${model.config.nLayer}`,
-        shape: `QKV [${model.config.nEmbd}, ${3 * model.config.nEmbd}]`,
+        label: `attn (qkv + proj) ×${model.config.nLayer}`,
+        shape: `[${model.config.nEmbd}, ${3 * model.config.nEmbd}]`,
         params: breakdown.attention,
-        color: "#f09a4e",
       },
       {
-        label: `GELU Feed-Forward MLP ×${model.config.nLayer}`,
-        shape: `[${model.config.nEmbd} → ${4 * model.config.nEmbd} → ${model.config.nEmbd}]`,
+        label: `mlp (fc1 + gelu + fc2) ×${model.config.nLayer}`,
+        shape: `[${model.config.nEmbd}→${4 * model.config.nEmbd}→${model.config.nEmbd}]`,
         params: breakdown.mlp,
-        color: "#3fd1a0",
       },
       {
-        label: "Pre/Final LayerNorm",
-        shape: `${2 * model.config.nLayer + 1} norms × 2`,
+        label: "layernorm (pre + final)",
+        shape: `${2 * model.config.nLayer + 1} × 2 × ${model.config.nEmbd}`,
         params: breakdown.layerNorm,
-        color: "#a7b0c2",
       },
       {
-        label: "LM Head (weight-tied to wte)",
+        label: "lm_head (weight-tied wteᵀ)",
         shape: `[${model.config.nEmbd}, ${model.config.vocabSize}]`,
         params: 0,
-        color: "#666e82",
       },
-    ].map((r) => ({
-      ...r,
-      pct: total > 0 ? (r.params / total) * 100 : 0,
-    }));
+    ].map((r) => ({ ...r, pct: total > 0 ? (r.params / total) * 100 : 0 }));
   }, [model, breakdown]);
 
   return (
-    <div className="space-y-5">
-      {/* Attention Heatmap Section */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#10131b] p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-4">
+      <section className="border border-[#e2e0da] bg-white p-4 space-y-3.5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#f09a4e]" />
-              <h2 className="text-xs font-medium uppercase tracking-wider text-[#939bae]">
-                Causal Self-Attention Map
-              </h2>
-            </div>
-            <p className="mt-1 text-xs text-[#666e82]">
-              Every row (query token) attends strictly to itself and prior keys (lower triangle).
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52524e]">
+              Causal Self-Attention · softmax(QKᵀ / √d_k + M)
+            </h2>
+            <p className="mt-0.5 text-[12px] text-[#78776f]">
+              Lower-triangular attention weights for a live forward pass.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Layer selector */}
-            <div className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#090b10] p-1">
-              <span className="px-1.5 text-[10px] font-mono uppercase text-[#666e82]">Layer</span>
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+            <div className="flex border border-[#d8d5ce]">
               {Array.from({ length: nLayer }, (_, l) => (
                 <button
                   key={l}
                   type="button"
                   onClick={() => setSelectedLayer(l)}
-                  className={`rounded-md px-2.5 py-1 font-mono text-xs transition ${
-                    safeLayer === l
-                      ? "bg-[#5c8ef5]/20 text-[#94b8fc] font-semibold"
-                      : "text-[#7b8396] hover:text-[#f2efe9]"
+                  className={`px-2.5 py-1 transition ${
+                    safeLayer === l ? "bg-[#171717] text-white" : "text-[#52524e] hover:bg-[#f3f2ee]"
                   }`}
                 >
                   L{l}
@@ -149,18 +131,14 @@ export function InspectView({
               ))}
             </div>
 
-            {/* Head selector */}
-            <div className="flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#090b10] p-1">
-              <span className="px-1.5 text-[10px] font-mono uppercase text-[#666e82]">Head</span>
+            <div className="flex border border-[#d8d5ce]">
               {Array.from({ length: nHead }, (_, h) => (
                 <button
                   key={h}
                   type="button"
                   onClick={() => setSelectedHead(h)}
-                  className={`rounded-md px-2.5 py-1 font-mono text-xs transition ${
-                    safeHead === h
-                      ? "bg-[#f09a4e]/25 text-[#f7be85] font-semibold"
-                      : "text-[#7b8396] hover:text-[#f2efe9]"
+                  className={`px-2.5 py-1 transition ${
+                    safeHead === h ? "bg-[#b84a27] text-white" : "text-[#52524e] hover:bg-[#f3f2ee]"
                   }`}
                 >
                   H{h}
@@ -169,41 +147,31 @@ export function InspectView({
               <button
                 type="button"
                 onClick={() => setSelectedHead("avg")}
-                className={`rounded-md px-2.5 py-1 font-mono text-xs transition ${
-                  safeHead === "avg"
-                    ? "bg-[#3fd1a0]/20 text-[#3fd1a0] font-semibold"
-                    : "text-[#7b8396] hover:text-[#f2efe9]"
+                className={`px-2.5 py-1 transition ${
+                  safeHead === "avg" ? "bg-[#1e4e8c] text-white" : "text-[#52524e] hover:bg-[#f3f2ee]"
                 }`}
               >
-                Avg
+                mean
               </button>
             </div>
           </div>
         </div>
 
-        {/* Editable sequence input for attention inspection */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[240px]">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#666e82]" />
-            <input
-              type="text"
-              value={inspectText}
-              onChange={(e) => onInspectTextChange(e.target.value)}
-              placeholder="Type text to run a forward pass and visualize attention…"
-              className="w-full rounded-xl border border-white/[0.09] bg-[#090b10] py-2 pl-9 pr-3 font-mono text-xs text-[#f2efe9] focus:border-[#f09a4e]/60 focus:outline-none"
-            />
-          </div>
+          <input
+            type="text"
+            value={inspectText}
+            onChange={(e) => onInspectTextChange(e.target.value)}
+            placeholder="Input sequence for forward pass..."
+            className="min-w-[240px] flex-1 border border-[#d8d5ce] bg-[#fdfcfb] px-3 py-1.5 font-mono text-[12px] text-[#171717] focus:border-[#171717] focus:outline-none"
+          />
           {activeSummary && (
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-              <span className="rounded-full border border-[#f09a4e]/35 bg-[#f09a4e]/10 px-2.5 py-1 text-[#f7be85]">
-                {activeSummary.label}
+            <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-[#52524e] tabular-nums">
+              <span className="border border-[#eac9bc] bg-[#fbf2ee] px-2 py-0.5 text-[#b84a27]">
+                {activeSummary.label.toLowerCase()}
               </span>
-              <span className="rounded-full border border-white/[0.08] bg-[#151924] px-2.5 py-1 text-[#939bae]">
-                entropy {activeSummary.entropy.toFixed(2)}
-              </span>
-              <span className="rounded-full border border-white/[0.08] bg-[#151924] px-2.5 py-1 text-[#939bae]">
-                prev {(activeSummary.prevTokenScore * 100).toFixed(0)}%
-              </span>
+              <span>H_norm={activeSummary.entropy.toFixed(2)}</span>
+              <span>prev={(activeSummary.prevTokenScore * 100).toFixed(0)}%</span>
             </div>
           )}
         </div>
@@ -215,99 +183,82 @@ export function InspectView({
             highlightRow={inspection.tokenStrings.length - 1}
           />
         ) : (
-          <div className="rounded-xl border border-white/[0.06] bg-[#090b10] py-12 text-center text-xs text-[#666e82]">
-            Enter at least one valid token to compute attention weights.
+          <div className="border border-[#e2e0da] bg-[#fdfcfb] py-12 text-center font-mono text-xs text-[#78776f]">
+            enter at least one valid vocab token
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Bottom Grid: Architecture Breakdown + Embedding Cosine Similarity */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        {/* Parameter Breakdown */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#10131b] p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Network className="h-4 w-4 text-[#5c8ef5]" />
-              <h2 className="text-xs font-medium uppercase tracking-wider text-[#939bae]">
-                Transformer Architecture
-              </h2>
-            </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* Parameter table */}
+        <section className="border border-[#e2e0da] bg-white p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-[#efede8] pb-2">
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52524e]">
+              Parameter Budget
+            </h2>
             {breakdown && (
-              <span className="font-mono text-xs text-[#f2efe9]">
+              <span className="font-mono text-[12px] font-semibold text-[#171717] tabular-nums">
                 {breakdown.total.toLocaleString()} params
               </span>
             )}
           </div>
 
-          {/* Pipeline chip diagram */}
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.06] bg-[#090b10] p-3 font-mono text-[10.5px] text-[#c7cdd9]">
-            <span className="rounded border border-[#5c8ef5]/35 bg-[#5c8ef5]/10 px-2 py-1 text-[#94b8fc]">
-              Embed (wte+wpe)
-            </span>
-            <span className="text-[#565e70]">→</span>
-            <span className="rounded border border-[#f09a4e]/35 bg-[#f09a4e]/10 px-2 py-1 text-[#f7be85]">
-              {nLayer}× [LN → Causal Attn → + → LN → GELU MLP → +]
-            </span>
-            <span className="text-[#565e70]">→</span>
-            <span className="rounded border border-[#3fd1a0]/35 bg-[#3fd1a0]/10 px-2 py-1 text-[#7fe3bf]">
-              LN → wteᵀ → Softmax
-            </span>
+          <div className="border border-[#efede8] bg-[#f9f8f6] px-3 py-2 font-mono text-[11px] text-[#52524e]">
+            x ← x + Attn(LN(x)); x ← x + MLP(LN(x)); logits = LN(x) · wteᵀ
           </div>
 
-          <div className="space-y-3">
-            {blockRows.map((row) => (
-              <div key={row.label} className="space-y-1">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <div className="min-w-0 truncate">
-                    <span className="text-[#e5e2dc]">{row.label}</span>
-                    <span className="ml-2 font-mono text-[10px] text-[#666e82]">{row.shape}</span>
-                  </div>
-                  <span className="shrink-0 font-mono text-[11px] text-[#939bae]">
-                    {row.params.toLocaleString()} ({row.pct.toFixed(1)}%)
-                  </span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.05]">
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${row.params === 0 ? 0 : Math.max(1.5, row.pct)}%`,
-                      backgroundColor: row.color,
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+          <table className="w-full font-mono text-[11.5px] tabular-nums">
+            <thead className="border-b border-[#e2e0da] text-[10px] uppercase text-[#78776f]">
+              <tr>
+                <th className="py-1.5 text-left font-normal">module</th>
+                <th className="py-1.5 text-left font-normal">shape</th>
+                <th className="py-1.5 text-right font-normal">params</th>
+                <th className="py-1.5 text-right font-normal">share</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#f2f0eb]">
+              {blockRows.map((row) => (
+                <tr key={row.label}>
+                  <td className="py-2 pr-2 text-[#171717]">{row.label}</td>
+                  <td className="py-2 pr-2 text-[10.5px] text-[#78776f]">{row.shape}</td>
+                  <td className="py-2 pr-2 text-right text-[#171717]">
+                    {row.params.toLocaleString()}
+                  </td>
+                  <td className="py-2 text-right text-[#52524e]">{row.pct.toFixed(1)}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
 
-        {/* Learned Token Embedding Neighbors */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#10131b] p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+          <p className="pt-1 font-mono text-[10.5px] text-[#78776f]">
+            Verified by central finite-difference gradient check across all parameter tensors (`npm run test:gpt`).
+          </p>
+        </section>
+
+        {/* Embedding cosine neighbors */}
+        <section className="border border-[#e2e0da] bg-white p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-[#efede8] pb-2">
             <div>
-              <h2 className="text-xs font-medium uppercase tracking-wider text-[#939bae]">
-                Embedding Space Neighbors
+              <h2 className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52524e]">
+                wte Embedding Neighbors (Cosine)
               </h2>
-              <p className="mt-0.5 text-[11px] text-[#666e82]">
-                Nearest tokens in learned <code className="font-mono text-[#939bae]">wte</code> space via cosine similarity.
-              </p>
             </div>
-            <span className="rounded-md border border-[#f09a4e]/35 bg-[#f09a4e]/10 px-2.5 py-1 font-mono text-xs text-[#f7be85]">
+            <span className="border border-[#eac9bc] bg-[#fbf2ee] px-2 py-0.5 font-mono text-[11px] text-[#b84a27]">
               &ldquo;{tokenizer ? formatTokenDisplay(tokenizer.tokenString(safeTokenId)) : ""}&rdquo;
             </span>
           </div>
 
-          {/* Vocabulary selector grid */}
           {tokenizer && (
-            <div className="flex flex-wrap gap-1 max-h-[112px] overflow-y-auto rounded-xl border border-white/[0.06] bg-[#090b10] p-2.5">
+            <div className="flex max-h-[108px] flex-wrap gap-1 overflow-y-auto border border-[#efede8] bg-[#fdfcfb] p-2">
               {tokenizer.vocab.slice(0, 120).map((tok, id) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => setSelectedTokenId(id)}
-                  className={`rounded px-1.5 py-0.5 font-mono text-[11px] transition ${
+                  className={`border px-1.5 py-0.5 font-mono text-[10.5px] transition ${
                     safeTokenId === id
-                      ? "bg-[#f09a4e] text-[#090b10] font-semibold"
-                      : "bg-[#151924] text-[#b4bbc9] hover:bg-[#1b202e] hover:text-[#f2efe9]"
+                      ? "border-[#171717] bg-[#171717] text-white"
+                      : "border-[#e2e0da] bg-white text-[#52524e] hover:border-[#b5b1a6] hover:text-[#171717]"
                   }`}
                 >
                   {formatTokenDisplay(tok)}
@@ -316,38 +267,38 @@ export function InspectView({
             </div>
           )}
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {neighbors.map((nb) => {
               const barPct = Math.max(2, Math.abs(nb.similarity) * 100);
               return (
-                <div key={nb.id} className="grid grid-cols-[54px_1fr_54px] items-center gap-3 text-xs font-mono">
+                <div
+                  key={nb.id}
+                  className="grid grid-cols-[44px_1fr_48px] items-center gap-2.5 font-mono text-[11.5px] tabular-nums"
+                >
                   <button
                     type="button"
                     onClick={() => setSelectedTokenId(nb.id)}
-                    className="rounded border border-white/[0.09] bg-[#151924] px-2 py-0.5 text-center text-[#f2efe9] hover:border-[#f09a4e]/50"
+                    className="border border-[#e2e0da] bg-[#f9f8f6] px-1.5 py-0.5 text-center text-[#171717] hover:border-[#b84a27]"
                   >
                     {nb.display}
                   </button>
-                  <div className="h-2 overflow-hidden rounded-full bg-white/[0.05]">
+                  <div className="h-2 bg-[#f0eee8]">
                     <div
-                      className="h-full rounded-full"
+                      className="h-full"
                       style={{
                         width: `${barPct}%`,
-                        background:
-                          nb.similarity >= 0
-                            ? "linear-gradient(90deg, #3fd1a0, #5c8ef5)"
-                            : "linear-gradient(90deg, #f26c7d, #c24b5d)",
+                        backgroundColor: nb.similarity >= 0 ? "#1e4e8c" : "#b84a27",
                       }}
                     />
                   </div>
-                  <span className="text-right text-[11px] text-[#939bae]">
+                  <span className="text-right text-[11px] text-[#52524e]">
                     {nb.similarity.toFixed(2)}
                   </span>
                 </div>
               );
             })}
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

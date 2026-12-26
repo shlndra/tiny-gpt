@@ -6,20 +6,18 @@ import { formatTokenDisplay } from "@/gpt/rng";
 interface AttentionCanvasProps {
   matrix: Float32Array;
   tokenStrings: string[];
-  /** Optionally highlight a specific query row (e.g., locked generated position) */
   highlightRow?: number | null;
 }
 
 /**
- * High-DPI HTML5 Canvas heatmap for causal self-attention weights [T x T].
- * Upper triangle (future keys j > i) is masked out to illustrate strict causality.
+ * Publication-style causal self-attention heatmap rendered on high-DPI canvas.
+ * Uses a sequential paper-to-vermilion scale (`#faf9f6` -> `#f1d5c2` -> `#d97f50` -> `#8c2f14`).
  */
 export function AttentionCanvas({ matrix, tokenStrings, highlightRow = null }: AttentionCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [hover, setHover] = useState<{ q: number; k: number; weight: number } | null>(null);
 
   const T = tokenStrings.length;
-  const maxLabelChars = 1;
   const cellSize = T <= 16 ? 26 : T <= 28 ? 19 : T <= 44 ? 14 : 10;
   const labelMargin = T <= 28 ? 28 : 22;
   const logicalWidth = labelMargin + T * cellSize + 8;
@@ -36,49 +34,50 @@ export function AttentionCanvas({ matrix, tokenStrings, highlightRow = null }: A
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, logicalWidth, logicalHeight);
-
-    // Subtle background
-    ctx.fillStyle = "#0b0e15";
+    ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, logicalWidth, logicalHeight);
 
-    // Cells
     for (let q = 0; q < T; q++) {
       for (let k = 0; k < T; k++) {
         const x = labelMargin + k * cellSize;
         const y = labelMargin + q * cellSize;
 
         if (k > q) {
-          // Masked future position
-          ctx.fillStyle = "rgba(255,255,255,0.018)";
+          // Masked future position (subtle crosshatch tone)
+          ctx.fillStyle = "#f4f3ef";
           ctx.fillRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
           continue;
         }
 
         const w = Math.max(0, Math.min(1, matrix[q * T + k] ?? 0));
-        // Perceptually crisp dark slate -> cobalt -> warm amber gradient
+        // Sequential paper -> peach -> vermilion -> deep rust
         let r: number;
         let g: number;
         let b: number;
         if (w < 0.35) {
           const t = w / 0.35;
-          r = Math.round(16 + (54 - 16) * t);
-          g = Math.round(21 + (84 - 21) * t);
-          b = Math.round(33 + (168 - 33) * t);
+          r = Math.round(250 + (236 - 250) * t);
+          g = Math.round(248 + (196 - 248) * t);
+          b = Math.round(242 + (170 - 242) * t);
+        } else if (w < 0.72) {
+          const t = (w - 0.35) / 0.37;
+          r = Math.round(236 + (200 - 236) * t);
+          g = Math.round(196 + (96 - 196) * t);
+          b = Math.round(170 + (54 - 170) * t);
         } else {
-          const t = (w - 0.35) / 0.65;
-          r = Math.round(54 + (245 - 54) * t);
-          g = Math.round(84 + (165 - 84) * t);
-          b = Math.round(168 + (78 - 168) * t);
+          const t = (w - 0.72) / 0.28;
+          r = Math.round(200 + (116 - 200) * t);
+          g = Math.round(96 + (34 - 96) * t);
+          b = Math.round(54 + (16 - 54) * t);
         }
         ctx.fillStyle = `rgb(${r},${g},${b})`;
         ctx.fillRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
       }
     }
 
-    // Highlight active hovered row/col or locked row
     if (highlightRow !== null && highlightRow >= 0 && highlightRow < T) {
-      ctx.strokeStyle = "rgba(240,154,78,0.85)";
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = "#171717";
+      ctx.lineWidth = 1.2;
       ctx.strokeRect(
         labelMargin + 0.5,
         labelMargin + highlightRow * cellSize + 0.5,
@@ -88,7 +87,7 @@ export function AttentionCanvas({ matrix, tokenStrings, highlightRow = null }: A
     }
 
     if (hover) {
-      ctx.strokeStyle = "#f2efe9";
+      ctx.strokeStyle = "#1e4e8c";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(
         labelMargin + hover.k * cellSize + 0.5,
@@ -98,23 +97,20 @@ export function AttentionCanvas({ matrix, tokenStrings, highlightRow = null }: A
       );
     }
 
-    // Axis token labels
     const showStep = T <= 28 ? 1 : T <= 44 ? 2 : 3;
-    ctx.font = `${cellSize >= 18 ? 10.5 : 9}px "JetBrains Mono", monospace`;
+    ctx.font = `${cellSize >= 18 ? 10 : 8.5}px "IBM Plex Mono", monospace`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
     for (let i = 0; i < T; i += showStep) {
-      const disp = formatTokenDisplay(tokenStrings[i]).slice(0, maxLabelChars);
+      const disp = formatTokenDisplay(tokenStrings[i]).slice(0, 1);
       const isActiveQ = hover?.q === i || highlightRow === i;
       const isActiveK = hover?.k === i;
 
-      // Key labels (top)
-      ctx.fillStyle = isActiveK ? "#f09a4e" : "#80889c";
+      ctx.fillStyle = isActiveK ? "#b84a27" : "#78776f";
       ctx.fillText(disp, labelMargin + i * cellSize + cellSize / 2, labelMargin / 2 + 1);
 
-      // Query labels (left)
-      ctx.fillStyle = isActiveQ ? "#f09a4e" : "#80889c";
+      ctx.fillStyle = isActiveQ ? "#b84a27" : "#78776f";
       ctx.fillText(disp, labelMargin / 2 - 1, labelMargin + i * cellSize + cellSize / 2);
     }
   }, [matrix, tokenStrings, T, cellSize, labelMargin, logicalWidth, logicalHeight, hover, highlightRow]);
@@ -133,8 +129,8 @@ export function AttentionCanvas({ matrix, tokenStrings, highlightRow = null }: A
   };
 
   return (
-    <div className="space-y-2.5">
-      <div className="overflow-auto rounded-xl border border-white/[0.08] bg-[#0b0e15] p-3">
+    <div className="space-y-2">
+      <div className="overflow-auto border border-[#e2e0da] bg-white p-3">
         <canvas
           ref={canvasRef}
           style={{ width: logicalWidth, height: logicalHeight, maxWidth: "100%" }}
@@ -144,38 +140,31 @@ export function AttentionCanvas({ matrix, tokenStrings, highlightRow = null }: A
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#939bae] min-h-[22px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#52524e] min-h-[20px] tabular-nums">
         {hover ? (
-          <div className="flex items-center gap-2">
-            <span className="rounded bg-[#151924] px-1.5 py-0.5 text-[#f2efe9]">
-              q[{hover.q}] &ldquo;{formatTokenDisplay(tokenStrings[hover.q])}&rdquo;
-            </span>
-            <span>→</span>
-            <span className="rounded bg-[#151924] px-1.5 py-0.5 text-[#f2efe9]">
-              k[{hover.k}] &ldquo;{formatTokenDisplay(tokenStrings[hover.k])}&rdquo;
-            </span>
+          <span>
+            α[{hover.q}, {hover.k}] ({formatTokenDisplay(tokenStrings[hover.q])} →{" "}
+            {formatTokenDisplay(tokenStrings[hover.k])}) ={" "}
             {hover.k > hover.q ? (
-              <span className="text-[#f26c7d]">masked (future)</span>
+              <span className="text-[#78776f]">−∞ (masked)</span>
             ) : (
-              <span className="text-[#f09a4e] font-semibold">
-                {(hover.weight * 100).toFixed(1)}% weight
-              </span>
+              <span className="font-semibold text-[#b84a27]">{hover.weight.toFixed(4)}</span>
             )}
-          </div>
+          </span>
         ) : (
-          <span className="text-[#666e82]">
-            Hover any cell to inspect query → key attention weights (upper triangle masked).
+          <span className="text-[#78776f]">
+            Move cursor across lower triangle to inspect softmax attention weight α[q, k].
           </span>
         )}
-        <div className="flex items-center gap-1.5 text-[10px]">
-          <span>0%</span>
+        <div className="flex items-center gap-1.5 text-[10px] text-[#78776f]">
+          <span>0.0</span>
           <span
-            className="inline-block h-2.5 w-20 rounded-sm"
+            className="inline-block h-2 w-20 border border-[#d8d5ce]"
             style={{
-              background: "linear-gradient(90deg, #101521 0%, #3654a8 35%, #f5a54e 100%)",
+              background: "linear-gradient(90deg, #faf8f2 0%, #ecc4aa 35%, #c86036 72%, #742210 100%)",
             }}
           />
-          <span>100%</span>
+          <span>1.0</span>
         </div>
       </div>
     </div>

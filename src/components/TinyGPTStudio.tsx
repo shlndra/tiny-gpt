@@ -1,14 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Activity,
-  Download,
-  Eye,
-  Github,
-  Sparkles,
-  Upload,
-} from "lucide-react";
 import { decodeCheckpoint, encodeCheckpoint } from "@/gpt/checkpoint";
 import { BUILT_IN_CORPORA, MODEL_SIZE_PRESETS } from "@/gpt/corpora";
 import type { TinyGPT } from "@/gpt/model";
@@ -58,12 +50,10 @@ export function TinyGPTStudio() {
   const [loadingPreset, setLoadingPreset] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Active model state
   const [model, setModel] = useState<TinyGPT | null>(null);
   const [tokenizer, setTokenizer] = useState<Tokenizer | null>(null);
   const [metadata, setMetadata] = useState<CheckpointMetadata | null>(null);
 
-  // Generation state
   const [prompt, setPrompt] = useState<string>(BUILT_IN_CORPORA.shakespeare.samplePrompts[0]);
   const [generatedTokens, setGeneratedTokens] = useState<GenerationStepTrace[]>([]);
   const [selectedStepIdx, setSelectedStepIdx] = useState<number | null>(null);
@@ -76,10 +66,8 @@ export function TinyGPTStudio() {
     seed: undefined,
   });
 
-  // Inspection state
   const [inspectText, setInspectText] = useState<string>(BUILT_IN_CORPORA.shakespeare.samplePrompts[0]);
 
-  // Training lab state
   const [corpus, setCorpus] = useState<string>(BUILT_IN_CORPORA.shakespeare.text);
   const [tokenizerMode, setTokenizerMode] = useState<TokenizerMode>("char");
   const [bpeVocabSize, setBpeVocabSize] = useState<number>(128);
@@ -114,7 +102,6 @@ export function TinyGPTStudio() {
   const genCancelledRef = useRef<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Clean up timers & worker on unmount
   useEffect(() => {
     return () => {
       genCancelledRef.current = true;
@@ -132,7 +119,6 @@ export function TinyGPTStudio() {
     setIsGenerating(false);
   }, []);
 
-  // Load pre-trained checkpoint binary for selected built-in preset
   const loadPreset = useCallback(
     async (presetId: Exclude<PresetId, "custom">) => {
       stopGeneration();
@@ -150,16 +136,14 @@ export function TinyGPTStudio() {
 
       try {
         const res = await fetch(`/weights/${presetId}.bin`);
-        if (!res.ok) {
-          throw new Error(`Failed to fetch weights (${res.status}).`);
-        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const buf = await res.arrayBuffer();
         const loaded = decodeCheckpoint(buf);
         setModel(loaded.model);
         setTokenizer(loaded.tokenizer);
         setMetadata(loaded.metadata);
       } catch (err) {
-        setLoadError(err instanceof Error ? err.message : "Could not load model checkpoint.");
+        setLoadError(err instanceof Error ? err.message : "Failed to load checkpoint.");
       } finally {
         setLoadingPreset(false);
       }
@@ -167,12 +151,10 @@ export function TinyGPTStudio() {
     [stopGeneration]
   );
 
-  // Initial load
   useEffect(() => {
     void loadPreset("shakespeare");
   }, [loadPreset]);
 
-  // Compute live next-token forecast for the current prompt when no generated tokens are present
   const nextPreviewCandidates = useMemo<TokenCandidate[]>(() => {
     if (!model || !tokenizer) return [];
     let ids = tokenizer.encode(prompt);
@@ -184,7 +166,6 @@ export function TinyGPTStudio() {
     return sampleNextToken(last, tokenizer.vocab, sampling, () => 0.0, 8).candidates;
   }, [model, tokenizer, prompt, sampling]);
 
-  // Compute attention inspection snapshot for inspectText
   const inspection = useMemo<ForwardInspection | null>(() => {
     if (!model || !tokenizer) return null;
     const ids = tokenizer.encode(inspectText);
@@ -226,7 +207,6 @@ export function TinyGPTStudio() {
     [sampling]
   );
 
-  // Step +1 single token
   const handleStepOne = useCallback(() => {
     if (!model || !tokenizer || isGenerating) return;
     let ids = tokenizer.encode(prompt);
@@ -250,7 +230,6 @@ export function TinyGPTStudio() {
     );
   }, [model, tokenizer, isGenerating, prompt, generatedTokens, sampling.seed, decodeSingleToken]);
 
-  // Smooth streaming autoregressive generation
   const handleGenerate = useCallback(() => {
     if (!model || !tokenizer) return;
     stopGeneration();
@@ -291,11 +270,8 @@ export function TinyGPTStudio() {
     tick();
   }, [model, tokenizer, stopGeneration, prompt, sampling.seed, maxNewTokens, decodeSingleToken]);
 
-  // Training Web Worker management
   const ensureWorker = useCallback(() => {
-    if (workerRef.current) {
-      workerRef.current.terminate();
-    }
+    if (workerRef.current) workerRef.current.terminate();
     const worker = new Worker(new URL("../gpt/worker.ts", import.meta.url));
     workerRef.current = worker;
 
@@ -311,7 +287,10 @@ export function TinyGPTStudio() {
           paramCount: msg.paramCount,
         });
       } else if (msg.type === "progress") {
-        setTrainPoints((prev) => [...prev, msg.point]);
+        setTrainPoints((prev) => {
+          if (prev.at(-1)?.step === msg.point.step) return prev;
+          return [...prev, msg.point];
+        });
         if (msg.sample !== undefined) {
           setSnapshots((prev) => [
             { step: msg.point.step, text: msg.sample as string },
@@ -336,9 +315,7 @@ export function TinyGPTStudio() {
         const seedSnippet = corpus.slice(0, 16);
         setPrompt(seedSnippet);
         setInspectText(seedSnippet);
-        if (msg.type === "done") {
-          setTrainStatus("done");
-        }
+        if (msg.type === "done") setTrainStatus("done");
       }
     };
 
@@ -350,10 +327,7 @@ export function TinyGPTStudio() {
     return worker;
   }, [corpus]);
 
-  const previewPrompt = useMemo(() => {
-    const clean = corpus.trimStart().slice(0, 16);
-    return clean || "The ";
-  }, [corpus]);
+  const previewPrompt = useMemo(() => corpus.trimStart().slice(0, 16) || "The ", [corpus]);
 
   const startTraining = useCallback(
     (fineTune: boolean) => {
@@ -396,11 +370,8 @@ export function TinyGPTStudio() {
         resumeCheckpoint: resumeBuffer,
       };
 
-      if (resumeBuffer) {
-        worker.postMessage(payload, [resumeBuffer]);
-      } else {
-        worker.postMessage(payload);
-      }
+      if (resumeBuffer) worker.postMessage(payload, [resumeBuffer]);
+      else worker.postMessage(payload);
     },
     [
       stopGeneration,
@@ -420,9 +391,8 @@ export function TinyGPTStudio() {
 
   const handlePauseResume = useCallback(() => {
     if (!workerRef.current) return;
-    if (trainStatus === "running") {
-      workerRef.current.postMessage({ type: "pause" });
-    } else if (trainStatus === "paused") {
+    if (trainStatus === "running") workerRef.current.postMessage({ type: "pause" });
+    else if (trainStatus === "paused") {
       setTrainStatus("running");
       workerRef.current.postMessage({ type: "resume" });
     }
@@ -444,9 +414,10 @@ export function TinyGPTStudio() {
       valLoss: metadata?.valLoss ?? null,
       createdAt: new Date().toISOString(),
     });
-    const blob = new Blob([bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer], {
-      type: "application/octet-stream",
-    });
+    const blob = new Blob(
+      [bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer],
+      { type: "application/octet-stream" }
+    );
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -481,157 +452,125 @@ export function TinyGPTStudio() {
       : [previewPrompt];
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Top Studio Header */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-[#090b10]/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#f09a4e]/40 bg-gradient-to-br from-[#f09a4e]/25 to-[#5c8ef5]/20 font-mono text-sm font-bold text-[#f7be85]">
-              μ
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-semibold tracking-tight text-[#f2efe9]">
-                  tiny-gpt
-                </h1>
-                {metadata && (
-                  <span className="hidden sm:inline-flex items-center rounded-full border border-white/[0.1] bg-[#151924] px-2.5 py-0.5 font-mono text-[10.5px] text-[#939bae]">
-                    {metadata.paramCount.toLocaleString()} params ·{" "}
-                    {metadata.valLoss !== null ? `val ${metadata.valLoss.toFixed(2)}` : `${metadata.trainedSteps} steps`}
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-[#6d758a]">
-                Pre-LN Transformer built from scratch in TypeScript · zero API keys
-              </p>
-            </div>
+    <div className="min-h-screen flex flex-col bg-[#f9f8f6] text-[#171717]">
+      {/* Minimal engineering top bar */}
+      <header className="border-b border-[#e2e0da] bg-white">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <h1 className="font-mono text-[14.5px] font-semibold tracking-tight text-[#171717]">
+              <span className="text-[#78776f] font-normal">shlndra/</span>tiny-gpt
+            </h1>
+            <span className="font-mono text-[11px] text-[#78776f]">
+              Pre-LN decoder-only Transformer · TypeScript / Float32Array
+            </span>
           </div>
 
-          {/* Pre-trained preset switcher */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-xl border border-white/[0.08] bg-[#10131b] p-1">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+            <div className="flex border border-[#d8d5ce]">
               {PRESET_MANIFESTS.map((p) => (
                 <button
                   key={p.id}
                   type="button"
                   disabled={trainStatus === "running"}
                   onClick={() => void loadPreset(p.id)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition disabled:opacity-45 ${
+                  className={`px-2.5 py-1 transition disabled:opacity-45 ${
                     activePreset === p.id
-                      ? "bg-[#1d2333] text-[#f2efe9] shadow-sm"
-                      : "text-[#8e95a6] hover:text-[#f2efe9]"
+                      ? "bg-[#171717] text-white"
+                      : "text-[#52524e] hover:bg-[#f3f2ee] hover:text-[#171717]"
                   }`}
                 >
-                  {p.label}
+                  {p.id}
                 </button>
               ))}
               {activePreset === "custom" && (
-                <span className="rounded-lg bg-[#3fd1a0]/15 px-3 py-1.5 text-xs font-medium text-[#3fd1a0]">
-                  Custom
-                </span>
+                <span className="bg-[#fbf2ee] px-2.5 py-1 text-[#b84a27]">custom</span>
               )}
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={handleExportCheckpoint}
-                disabled={!model}
-                title="Download active checkpoint (.bin)"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-[#10131b] text-[#939bae] transition hover:border-white/20 hover:text-[#f2efe9] disabled:opacity-35"
-              >
-                <Download className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                title="Upload checkpoint (.bin)"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-[#10131b] text-[#939bae] transition hover:border-white/20 hover:text-[#f2efe9]"
-              >
-                <Upload className="h-3.5 w-3.5" />
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".bin"
-                onChange={(e) => void handleImportFile(e)}
-                className="hidden"
-              />
-              <a
-                href="https://github.com/shlndra/tiny-gpt"
-                target="_blank"
-                rel="noreferrer"
-                title="View source on GitHub"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-[#10131b] text-[#939bae] transition hover:border-white/20 hover:text-[#f2efe9]"
-              >
-                <Github className="h-3.5 w-3.5" />
-              </a>
-            </div>
+            <button
+              type="button"
+              onClick={handleExportCheckpoint}
+              disabled={!model}
+              className="border border-[#d8d5ce] px-2 py-1 text-[#52524e] hover:bg-[#f3f2ee] hover:text-[#171717] disabled:opacity-40"
+            >
+              export.bin
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="border border-[#d8d5ce] px-2 py-1 text-[#52524e] hover:bg-[#f3f2ee] hover:text-[#171717]"
+            >
+              load.bin
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".bin"
+              onChange={(e) => void handleImportFile(e)}
+              className="hidden"
+            />
+            <a
+              href="https://github.com/shlndra/tiny-gpt"
+              target="_blank"
+              rel="noreferrer"
+              className="px-1.5 py-1 text-[#52524e] underline decoration-[#cfcbc2] underline-offset-4 hover:text-[#171717]"
+            >
+              source
+            </a>
           </div>
         </div>
-      </header>
 
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-6 space-y-6">
-        {/* Compact Mode Tabs + Active Model Summary */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="inline-flex rounded-xl border border-white/[0.08] bg-[#10131b] p-1">
+        {/* Underline navigation + active checkpoint metadata */}
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6 border-t border-[#efede8]">
+          <nav className="flex gap-5" aria-label="Workspace sections">
             {[
-              { id: "generate" as const, label: "Generate", icon: Sparkles },
-              { id: "train" as const, label: "Train Live", icon: Activity },
-              { id: "inspect" as const, label: "Inspect", icon: Eye },
+              { id: "generate" as const, label: "Inference" },
+              { id: "train" as const, label: "Training" },
+              { id: "inspect" as const, label: "Internals" },
             ].map((tab) => {
-              const Icon = tab.icon;
               const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
+                  className={`border-b-2 py-2.5 text-[13px] font-medium transition ${
                     active
-                      ? "bg-[#f09a4e]/15 text-[#f7be85] ring-1 ring-[#f09a4e]/35"
-                      : "text-[#939bae] hover:text-[#f2efe9]"
+                      ? "border-[#b84a27] text-[#171717]"
+                      : "border-transparent text-[#78776f] hover:text-[#171717]"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
                   {tab.label}
                   {tab.id === "train" && trainStatus === "running" && (
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#3fd1a0]" />
+                    <span className="ml-1.5 font-mono text-[10px] text-[#b84a27]">[active]</span>
                   )}
                 </button>
               );
             })}
-          </div>
+          </nav>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-[#7b8396]">
+          <div className="py-2 font-mono text-[11px] text-[#52524e] tabular-nums">
             {loadingPreset ? (
-              <span className="text-[#f09a4e]">Loading checkpoint weights…</span>
-            ) : model ? (
+              "loading checkpoint..."
+            ) : model && metadata ? (
               <>
-                <span>
-                  {model.config.nLayer}L · {model.config.nHead}H · d={model.config.nEmbd} · ctx={model.config.blockSize}
-                </span>
-                <span className="text-[#3fd1a0]">
-                  {tokenizer?.mode === "bpe" ? "Mini-BPE" : "Char"} V={tokenizer?.vocabSize}
-                </span>
-                {metadata && (
-                  <span>
-                    trained {metadata.trainedSteps} steps
-                  </span>
-                )}
+                {metadata.paramCount.toLocaleString()} params · {model.config.nLayer}L{" "}
+                {model.config.nHead}H d={model.config.nEmbd} ctx={model.config.blockSize} ·{" "}
+                {tokenizer?.mode} V={tokenizer?.vocabSize} · step {metadata.trainedSteps}
+                {metadata.valLoss !== null ? ` · val=${metadata.valLoss.toFixed(3)}` : ""}
               </>
             ) : null}
           </div>
         </div>
+      </header>
 
+      <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-5 sm:px-6">
         {loadError && (
-          <div className="rounded-xl border border-[#f26c7d]/35 bg-[#f26c7d]/10 px-4 py-3 text-xs text-[#f69aa6]">
-            {loadError}
+          <div className="mb-4 border border-[#eac9bc] bg-[#fbf2ee] px-3 py-2 font-mono text-[11.5px] text-[#b84a27]">
+            checkpoint load error: {loadError}
           </div>
         )}
 
-        {/* Active View */}
         {activeTab === "generate" && (
           <GenerateView
             prompt={prompt}
@@ -704,17 +643,16 @@ export function TinyGPTStudio() {
         )}
       </main>
 
-      {/* Quiet Footer */}
-      <footer className="border-t border-white/[0.06] py-4">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-4 text-[11px] text-[#666e82] sm:px-6">
-          <span className="font-mono">
-            Forward pass, backpropagation, AdamW, BPE &amp; attention run 100% client-side in Float32Array.
+      <footer className="border-t border-[#e2e0da] bg-white">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[10.5px] text-[#78776f] sm:px-6">
+          <span>
+            Pre-LN GPT · weight-tied lm_head · AdamW · client-side Web Worker training · MIT License
           </span>
           <a
             href="https://github.com/shlndra/tiny-gpt"
             target="_blank"
             rel="noreferrer"
-            className="hover:text-[#f2efe9] transition"
+            className="hover:text-[#171717]"
           >
             github.com/shlndra/tiny-gpt
           </a>

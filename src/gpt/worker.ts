@@ -248,6 +248,18 @@ self.onmessage = (event: MessageEvent<WorkerInboundMessage>) => {
     } else if (msg.type === "export") {
       if (model && tokenizer) {
         const buffer = makeCheckpointBuffer();
+        post({
+          type: "progress",
+          point: {
+            step: currentStep,
+            trainLoss: lastTrainLoss,
+            valLoss: lastValLoss,
+            lr: activeHyper ? activeHyper.learningRate * activeHyper.minLearningRateRatio : 0,
+            gradNorm: 0,
+            tokensPerSec: 0,
+            elapsedMs: performance.now() - startTime,
+          },
+        });
         post(
           {
             type: "checkpoint",
