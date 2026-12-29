@@ -133,7 +133,12 @@ export function AttentionCanvas({ matrix, tokenStrings, highlightRow = null }: A
       <div className="overflow-auto border border-[#e2e0da] bg-white p-3">
         <canvas
           ref={canvasRef}
-          style={{ width: logicalWidth, height: logicalHeight, maxWidth: "100%" }}
+          style={{
+            width: "100%",
+            maxWidth: logicalWidth,
+            height: "auto",
+            aspectRatio: `${logicalWidth} / ${logicalHeight}`,
+          }}
           className="mx-auto block cursor-crosshair"
           onMouseMove={handleMove}
           onMouseLeave={() => setHover(null)}

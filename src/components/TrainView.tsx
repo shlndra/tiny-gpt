@@ -76,7 +76,7 @@ export function TrainView({
   return (
     <div className="space-y-4">
       {/* Hairline KPI ledger */}
-      <div className="grid grid-cols-2 border border-[#e2e0da] bg-white sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[#efede8]">
+      <div className="grid grid-cols-2 gap-px border border-[#e2e0da] bg-[#efede8] sm:grid-cols-3 lg:grid-cols-6">
         {[
           { label: "step", value: latest ? `${latest.step}/${hyper.steps}` : `0/${hyper.steps}`, cls: "text-[#171717]" },
           { label: "train_loss", value: latest ? latest.trainLoss.toFixed(3) : "—", cls: "text-[#1e4e8c]" },
@@ -93,20 +93,20 @@ export function TrainView({
             cls: "text-[#52524e]",
           },
         ].map((item) => (
-          <div key={item.label} className="px-3.5 py-2.5">
+          <div key={item.label} className="bg-white px-3 py-2.5 sm:px-3.5">
             <div className="font-mono text-[10px] uppercase tracking-[0.05em] text-[#78776f]">
               {item.label}
             </div>
-            <div className={`mt-0.5 font-mono text-[15px] font-semibold tabular-nums ${item.cls}`}>
+            <div className={`mt-0.5 font-mono text-[14px] sm:text-[15px] font-semibold tabular-nums ${item.cls}`}>
               {item.value}
             </div>
           </div>
         ))}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(310px,1fr)]">
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         {/* Left: Loss Chart + Corpus */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <section className="border border-[#e2e0da] bg-white p-4">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-4">
@@ -196,13 +196,13 @@ export function TrainView({
         </div>
 
         {/* Right: Config + Sample Evolution */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <section className="border border-[#e2e0da] bg-white p-4 space-y-4">
             <h2 className="border-b border-[#efede8] pb-2 font-mono text-[11px] uppercase tracking-[0.06em] text-[#52524e]">
               Config · AdamW + Cosine LR
             </h2>
 
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-1.5">
               {MODEL_SIZE_PRESETS.map((preset) => {
                 const active = sizePresetId === preset.id;
                 return (

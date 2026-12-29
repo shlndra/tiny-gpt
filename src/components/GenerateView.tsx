@@ -68,9 +68,9 @@ export function GenerateView({
   );
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
+    <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       {/* Left: Prompt + Output + Decoding Parameters */}
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <section className="border border-[#e2e0da] bg-white p-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <label
@@ -147,7 +147,7 @@ export function GenerateView({
               Clear
             </button>
 
-            <span className="ml-auto font-mono text-[11px] text-[#78776f] tabular-nums">
+            <span className="sm:ml-auto font-mono text-[11px] text-[#78776f] tabular-nums">
               ctx {Math.min(promptIds.length + generatedTokens.length, blockSize)}/{blockSize}
             </span>
           </div>
@@ -293,7 +293,7 @@ export function GenerateView({
       </div>
 
       {/* Right: Logits & Probability Distribution + Token IDs */}
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <section className="border border-[#e2e0da] bg-white p-4">
           <div className="mb-3 flex items-start justify-between gap-2 border-b border-[#efede8] pb-2.5">
             <div>
@@ -331,7 +331,8 @@ export function GenerateView({
           {displayedCandidates.length === 0 ? (
             <div className="py-8 text-center font-mono text-xs text-[#78776f]">loading weights...</div>
           ) : (
-            <table className="w-full font-mono text-[11.5px] tabular-nums">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[260px] font-mono text-[11.5px] tabular-nums">
               <thead className="text-[10px] uppercase text-[#78776f]">
                 <tr>
                   <th className="pb-1.5 text-left font-normal">tok</th>
@@ -393,6 +394,7 @@ export function GenerateView({
                 })}
               </tbody>
             </table>
+            </div>
           )}
         </section>
 

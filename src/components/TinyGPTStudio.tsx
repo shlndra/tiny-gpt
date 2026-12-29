@@ -455,25 +455,25 @@ export function TinyGPTStudio() {
     <div className="min-h-screen flex flex-col bg-[#f9f8f6] text-[#171717]">
       {/* Minimal engineering top bar */}
       <header className="border-b border-[#e2e0da] bg-white">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-2.5 px-3.5 py-3 sm:gap-3 sm:px-6">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <h1 className="font-mono text-[14.5px] font-semibold tracking-tight text-[#171717]">
               <span className="text-[#78776f] font-normal">shlndra/</span>tiny-gpt
             </h1>
-            <span className="font-mono text-[11px] text-[#78776f]">
+            <span className="font-mono text-[10.5px] sm:text-[11px] text-[#78776f]">
               Pre-LN decoder-only Transformer · TypeScript / Float32Array
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-            <div className="flex border border-[#d8d5ce]">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 font-mono text-[11px]">
+            <div className="flex flex-wrap border border-[#d8d5ce]">
               {PRESET_MANIFESTS.map((p) => (
                 <button
                   key={p.id}
                   type="button"
                   disabled={trainStatus === "running"}
                   onClick={() => void loadPreset(p.id)}
-                  className={`px-2.5 py-1 transition disabled:opacity-45 ${
+                  className={`px-2.5 py-1.5 sm:py-1 transition disabled:opacity-45 ${
                     activePreset === p.id
                       ? "bg-[#171717] text-white"
                       : "text-[#52524e] hover:bg-[#f3f2ee] hover:text-[#171717]"
@@ -483,7 +483,7 @@ export function TinyGPTStudio() {
                 </button>
               ))}
               {activePreset === "custom" && (
-                <span className="bg-[#fbf2ee] px-2.5 py-1 text-[#b84a27]">custom</span>
+                <span className="bg-[#fbf2ee] px-2.5 py-1.5 sm:py-1 text-[#b84a27]">custom</span>
               )}
             </div>
 
@@ -491,14 +491,14 @@ export function TinyGPTStudio() {
               type="button"
               onClick={handleExportCheckpoint}
               disabled={!model}
-              className="border border-[#d8d5ce] px-2 py-1 text-[#52524e] hover:bg-[#f3f2ee] hover:text-[#171717] disabled:opacity-40"
+              className="border border-[#d8d5ce] px-2 py-1.5 sm:py-1 text-[#52524e] hover:bg-[#f3f2ee] hover:text-[#171717] disabled:opacity-40"
             >
               export.bin
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="border border-[#d8d5ce] px-2 py-1 text-[#52524e] hover:bg-[#f3f2ee] hover:text-[#171717]"
+              className="border border-[#d8d5ce] px-2 py-1.5 sm:py-1 text-[#52524e] hover:bg-[#f3f2ee] hover:text-[#171717]"
             >
               load.bin
             </button>
@@ -521,8 +521,8 @@ export function TinyGPTStudio() {
         </div>
 
         {/* Underline navigation + active checkpoint metadata */}
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6 border-t border-[#efede8]">
-          <nav className="flex gap-5" aria-label="Workspace sections">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3.5 sm:px-6 border-t border-[#efede8]">
+          <nav className="flex max-w-full gap-4 overflow-x-auto whitespace-nowrap sm:gap-5" aria-label="Workspace sections">
             {[
               { id: "generate" as const, label: "Inference" },
               { id: "train" as const, label: "Training" },
@@ -549,7 +549,7 @@ export function TinyGPTStudio() {
             })}
           </nav>
 
-          <div className="py-2 font-mono text-[11px] text-[#52524e] tabular-nums">
+          <div className="py-1.5 sm:py-2 font-mono text-[10.5px] sm:text-[11px] leading-relaxed text-[#52524e] tabular-nums">
             {loadingPreset ? (
               "loading checkpoint..."
             ) : model && metadata ? (
@@ -564,7 +564,7 @@ export function TinyGPTStudio() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-5 sm:px-6">
+      <main className="mx-auto w-full max-w-[1200px] flex-1 px-3.5 py-4 sm:px-6 sm:py-5">
         {loadError && (
           <div className="mb-4 border border-[#eac9bc] bg-[#fbf2ee] px-3 py-2 font-mono text-[11.5px] text-[#b84a27]">
             checkpoint load error: {loadError}

@@ -116,13 +116,13 @@ export function InspectView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-            <div className="flex border border-[#d8d5ce]">
+            <div className="flex flex-wrap border border-[#d8d5ce]">
               {Array.from({ length: nLayer }, (_, l) => (
                 <button
                   key={l}
                   type="button"
                   onClick={() => setSelectedLayer(l)}
-                  className={`px-2.5 py-1 transition ${
+                  className={`px-2.5 py-1.5 sm:py-1 transition ${
                     safeLayer === l ? "bg-[#171717] text-white" : "text-[#52524e] hover:bg-[#f3f2ee]"
                   }`}
                 >
@@ -131,13 +131,13 @@ export function InspectView({
               ))}
             </div>
 
-            <div className="flex border border-[#d8d5ce]">
+            <div className="flex flex-wrap border border-[#d8d5ce]">
               {Array.from({ length: nHead }, (_, h) => (
                 <button
                   key={h}
                   type="button"
                   onClick={() => setSelectedHead(h)}
-                  className={`px-2.5 py-1 transition ${
+                  className={`px-2.5 py-1.5 sm:py-1 transition ${
                     safeHead === h ? "bg-[#b84a27] text-white" : "text-[#52524e] hover:bg-[#f3f2ee]"
                   }`}
                 >
@@ -147,7 +147,7 @@ export function InspectView({
               <button
                 type="button"
                 onClick={() => setSelectedHead("avg")}
-                className={`px-2.5 py-1 transition ${
+                className={`px-2.5 py-1.5 sm:py-1 transition ${
                   safeHead === "avg" ? "bg-[#1e4e8c] text-white" : "text-[#52524e] hover:bg-[#f3f2ee]"
                 }`}
               >
@@ -157,13 +157,13 @@ export function InspectView({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <input
             type="text"
             value={inspectText}
             onChange={(e) => onInspectTextChange(e.target.value)}
             placeholder="Input sequence for forward pass..."
-            className="min-w-[240px] flex-1 border border-[#d8d5ce] bg-[#fdfcfb] px-3 py-1.5 font-mono text-[12px] text-[#171717] focus:border-[#171717] focus:outline-none"
+            className="min-w-0 w-full sm:w-auto sm:flex-1 border border-[#d8d5ce] bg-[#fdfcfb] px-3 py-1.5 font-mono text-[12px] text-[#171717] focus:border-[#171717] focus:outline-none"
           />
           {activeSummary && (
             <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-[#52524e] tabular-nums">
@@ -191,8 +191,8 @@ export function InspectView({
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Parameter table */}
-        <section className="border border-[#e2e0da] bg-white p-4 space-y-3">
-          <div className="flex items-center justify-between border-b border-[#efede8] pb-2">
+        <section className="min-w-0 border border-[#e2e0da] bg-white p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#efede8] pb-2">
             <h2 className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52524e]">
               Parameter Budget
             </h2>
@@ -203,32 +203,34 @@ export function InspectView({
             )}
           </div>
 
-          <div className="border border-[#efede8] bg-[#f9f8f6] px-3 py-2 font-mono text-[11px] text-[#52524e]">
+          <div className="overflow-x-auto border border-[#efede8] bg-[#f9f8f6] px-3 py-2 font-mono text-[11px] text-[#52524e] whitespace-nowrap">
             x ← x + Attn(LN(x)); x ← x + MLP(LN(x)); logits = LN(x) · wteᵀ
           </div>
 
-          <table className="w-full font-mono text-[11.5px] tabular-nums">
-            <thead className="border-b border-[#e2e0da] text-[10px] uppercase text-[#78776f]">
-              <tr>
-                <th className="py-1.5 text-left font-normal">module</th>
-                <th className="py-1.5 text-left font-normal">shape</th>
-                <th className="py-1.5 text-right font-normal">params</th>
-                <th className="py-1.5 text-right font-normal">share</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#f2f0eb]">
-              {blockRows.map((row) => (
-                <tr key={row.label}>
-                  <td className="py-2 pr-2 text-[#171717]">{row.label}</td>
-                  <td className="py-2 pr-2 text-[10.5px] text-[#78776f]">{row.shape}</td>
-                  <td className="py-2 pr-2 text-right text-[#171717]">
-                    {row.params.toLocaleString()}
-                  </td>
-                  <td className="py-2 text-right text-[#52524e]">{row.pct.toFixed(1)}%</td>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[390px] font-mono text-[11.5px] tabular-nums">
+              <thead className="border-b border-[#e2e0da] text-[10px] uppercase text-[#78776f]">
+                <tr>
+                  <th className="py-1.5 text-left font-normal">module</th>
+                  <th className="py-1.5 text-left font-normal">shape</th>
+                  <th className="py-1.5 text-right font-normal">params</th>
+                  <th className="py-1.5 text-right font-normal">share</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-[#f2f0eb]">
+                {blockRows.map((row) => (
+                  <tr key={row.label}>
+                    <td className="py-2 pr-2 text-[#171717]">{row.label}</td>
+                    <td className="py-2 pr-2 text-[10.5px] text-[#78776f]">{row.shape}</td>
+                    <td className="py-2 pr-2 text-right text-[#171717]">
+                      {row.params.toLocaleString()}
+                    </td>
+                    <td className="py-2 text-right text-[#52524e]">{row.pct.toFixed(1)}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           <p className="pt-1 font-mono text-[10.5px] text-[#78776f]">
             Verified by central finite-difference gradient check across all parameter tensors (`npm run test:gpt`).
@@ -236,7 +238,7 @@ export function InspectView({
         </section>
 
         {/* Embedding cosine neighbors */}
-        <section className="border border-[#e2e0da] bg-white p-4 space-y-3">
+        <section className="min-w-0 border border-[#e2e0da] bg-white p-4 space-y-3">
           <div className="flex items-center justify-between border-b border-[#efede8] pb-2">
             <div>
               <h2 className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#52524e]">
